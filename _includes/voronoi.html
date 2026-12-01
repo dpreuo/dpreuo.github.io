@@ -131,6 +131,9 @@
     // Vertices
     const SHOW_VERTICES = true;          // true: draw a filled circle on every vertex
     const VERTEX_RADIUS = 10;              // circle radius in pixels (the same for every vertex)
+    // LINE_WIDTH and VERTEX_RADIUS are the sizes on a screen this big (in CSS pixels);
+    // on other screens they grow or shrink with the cells, so the picture looks the same
+    const REFERENCE_SCREEN = [1440, 900];
     const VERTEX_COLOUR = "#363445";           // circle colour (by default the same as the edges)
 
     // Extras
@@ -167,12 +170,14 @@
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let w, h, pts;
     let R; // repulsion radius in pixels, set from the window size
+    let scale = 1; // line / dot size relative to REFERENCE_SCREEN, set from the window size
 
     // ---------- Geometry on the torus ----------
 
     // Typical distance between neighbouring seeds is about sqrt(area / N)
     function updateRadius() {
       R = MIN_SPACING * Math.sqrt((w * h) / N);
+      scale = Math.sqrt((w * h) / (REFERENCE_SCREEN[0] * REFERENCE_SCREEN[1]));
     }
 
     // Shortest separation between two seeds on the torus (minimum image)
@@ -458,7 +463,7 @@
         path.moveTo(x1, y1);
         path.lineTo(x2, y2);
       }
-      ctx.lineWidth = LINE_WIDTH;
+      ctx.lineWidth = LINE_WIDTH * scale;
       // separately drawn edges would leave small notches where they meet;
       // round ends fill those in
       ctx.lineCap = COLOUR_EDGES ? 'round' : 'butt';
@@ -475,7 +480,7 @@
     // the window are still drawn (their periodic copy shows the other part).
     function drawVertices(graph) {
       const { vx, vy } = graph;
-      const r = VERTEX_RADIUS;
+      const r = VERTEX_RADIUS * scale;
       ctx.beginPath();
       for (let t = 0; t < vx.length; t++) {
         const x = vx[t], y = vy[t];
