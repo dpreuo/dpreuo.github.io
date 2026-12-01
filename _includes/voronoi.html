@@ -43,7 +43,7 @@
      more or less see-through. */
   .text-panel {
     margin-top: 1.5em;
-    background: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.65);
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(10px);
     /* softly blurs the cells behind the text */
@@ -110,7 +110,7 @@
     const EDGE_PALETTE = pickPalette('edges', 'blues');              // a random set
     // const EDGE_PALETTE = pickPalette('edges', 'warm');
 
-    const FILL_OPACITY = 0.4;               // face opacity (1 shows the palette colours exactly)
+    const FILL_OPACITY = 0.;               // face opacity (1 shows the palette colours exactly)
     const COLOUR_JITTER = 13;             // random variation in each tile's colour, on the 0–255
     // scale (0 turns it off, around 5–20 is subtle)
 
@@ -126,7 +126,7 @@
     // Vertices
     const SHOW_VERTICES = true;          // true: draw a filled circle on every vertex
     const VERTEX_RADIUS = 10;              // circle radius in pixels (the same for every vertex)
-    const VERTEX_COLOUR = LINE;           // circle colour (by default the same as the edges)
+    const VERTEX_COLOUR = "#363445";           // circle colour (by default the same as the edges)
 
     // Extras
     const SHOW_POINTS = false;            // true: also draw the seed points

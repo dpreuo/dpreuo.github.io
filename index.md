@@ -63,7 +63,7 @@ Most of my work centers on understanding how topological and symmetry-protected 
 {%- endif %}
 </div>
 <div class="pub-text">
-<p class="pub-title"><a href="{{ pub.link }}">{{ pub.title }}</a></p>
+<p class="pub-title"><a href="{{ pub.link }}" target="_blank" rel="noopener">{{ pub.title }}</a></p>
 <p class="pub-meta">{{ pub.authors }}<br><em>{{ pub.journal }}</em> ({{ pub.year }})</p>
 <div class="pub-blurb">{{ pub.blurb | markdownify }}</div>
 </div>

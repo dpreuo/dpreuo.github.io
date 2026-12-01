@@ -43,9 +43,7 @@ title: CV
 ---
 ## Publications
 
-\* Equal contribution
-
-- **d’Ornellas P**, Chaou AY, Grushin AGG, *A Unified Perspective On Non-interacting Topology*, [arXiv:2609.07775](https://arxiv.org/abs/2609.07775) (2026)
+-  Chaou AY, Grushin AGG, **d’Ornellas P**, *A Unified Perspective On Non-interacting Topology*, [arXiv:2609.07775](https://arxiv.org/abs/2609.07775) (2026)
 - Gómez Paz L, **d’Ornellas P**, Grushin AGG, *Leveraging Structural Disorder to Enhance Topological Phases*, [arXiv:2606.02476](https://arxiv.org/abs/2606.02476) (2026)
 - Leeb V\*, **d’Ornellas P**\*, De Juan F, Grushin AGG, *Topologically Protected Surface Altermagnetism on Antiferromagnets*, [arXiv:2602.10108](https://arxiv.org/abs/2602.10108) (2026), accepted in Phys. Rev. Lett.
 - **d’Ornellas P**\*, Leeb V\*, Grushin AGG, Knolle J, *Altermagnetism Without Crystal Symmetry*, [Phys. Rev. B 113, 024426](https://doi.org/10.1103/zqnk-153f) (2026)
@@ -57,9 +55,14 @@ title: CV
 - Ashby J, Thiel V, Allgaier M, **d’Ornellas P**, Davis A, Smith B, *Temporal mode transformations by sequential time and frequency phase modulation for applications in quantum information science*, [Opt. Express 28 (25), 38376–38389](https://doi.org/10.1364/OE.410371) (2020)
 - Thiel V, Davis A, Sun K, **d’Ornellas P**, Jin X, Smith B, *Single-photon characterization by two-photon spectral interferometry*, [Opt. Express 28 (13), 19315–19324](https://doi.org/10.1364/OE.396960) (2020)
 
+\* Labels equal contribution
+
+
 ---
 ## Talks
 
+- technical University of Munich,  *A Unified Perspective On Non-interacting Topology* (Dec 2026)
+- Max Planck Institute for the Physics of Complex Systems, Dresden,  *A Unified Perspective On Non-interacting Topology* (Nov 2026)
 - Laboratoire de Physique des Solides, Université Paris-Saclay: *A Unified Perspective On Non-interacting Topology* (Oct 2026)
 - GDR MAQ-PHEE, Aussois: *Fractons in the fractional Hall effect* (Oct 2026)
 - 2nd International Conference on Complex Orders in Condensed Matter, Evian: *Topologically Protected Surface Altermagnetism on Antiferromagnets* (Oct 2026)
