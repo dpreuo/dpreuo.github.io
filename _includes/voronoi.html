@@ -19,7 +19,7 @@
   }
 
   /* The page background goes on <html> so the canvas shows through <body> */
-  html { background: rgb(40, 99, 100); }  /* colour shows only at screen edges on phones; no bounce past the page ends */
+  html { background: rgb(255, 255, 255); }  /* colour shows only at screen edges on phones; no bounce past the page ends */
   body { background: transparent; }
 
   /* Always reserve room for the scrollbar, so short pages (no scrollbar) and
@@ -66,17 +66,20 @@
 
   // Seeds and motion
   const N = 80;                         // number of seed points (= number of faces)
-  const SPEED = 0.1;                    // drift speed in pixels per frame
+  const SPEED = 0.04;                    // drift speed in pixels per frame
   const MIN_SPACING = 0.6;              // seeds push each other away when closer than this
                                         // fraction of the typical spacing (0 turns it off)
   const REPULSION = 0.5;                // how sharply seeds turn away from each other
 
   // Lines
-  const LINE = 'rgb(255, 255, 255)';    // edge colour
-  const LINE_WIDTH = 3;                 // edge thickness in pixels
+  const LINE = 'rgb(0, 0, 0)';    // edge colour
+  const LINE_WIDTH = 6;                 // edge thickness in pixels
+  const COLOUR_EDGES = true;           // true: each edge picks a colour at random from PALETTE
+                                        // (slightly varied, like the faces) instead of LINE
+  const EDGE_OPACITY = 1;               // edge opacity when COLOUR_EDGES is on
 
   // Faces
-  const FILL_FACES = true;              // colour each face
+  const FILL_FACES = false;              // colour each face
   const PALETTE = [                     // face colours: each face picks one at random
     'rgb(40, 99, 100)',
     'rgb(104, 71, 139)',
@@ -89,7 +92,7 @@
                                         // scale (0 turns it off, around 5–20 is subtle)
 
   // Shape of the diagram
-  const USE_CENTROIDS = false;          // true: after building the Voronoi diagram, move each
+  const USE_CENTROIDS = true;          // true: after building the Voronoi diagram, move each
                                         // vertex to the centre of mass of its three seed points;
                                         // false: leave it as the ordinary Voronoi diagram
 
@@ -99,6 +102,11 @@
                                         // name and each menu item; '' turns it off
   const INVERT_LIGHT = 0.95;            // lightness of text over dark tiles...
   const INVERT_DARK = 0.25;             // ...and over light tiles (0 = black, 1 = white)
+
+  // Vertices
+  const SHOW_VERTICES = true;          // true: draw a filled circle on every vertex
+  const VERTEX_RADIUS = 10;              // circle radius in pixels (the same for every vertex)
+  const VERTEX_COLOUR = LINE;           // circle colour (by default the same as the edges)
 
   // Extras
   const SHOW_POINTS = false;            // true: also draw the seed points
@@ -224,11 +232,27 @@
   const STORE_KEY = 'voronoi-bg-state';
   const SETTINGS = `${N}|${PALETTE.join(',')}|${FILL_OPACITY}|${COLOUR_JITTER}`;
 
+  // Edge colours. An edge is the boundary between two seeds, so its colour
+  // is remembered for that pair of seeds: it keeps the same colour while the
+  // seeds drift, and its periodic copies match. A pair that becomes
+  // neighbours for the first time picks a new random colour.
+  let edgeColours = new Map();
+  function edgeColour(i, j) {
+    const key = Math.min(i, j) * N + Math.max(i, j);
+    let c = edgeColours.get(key);
+    if (!c) {
+      c = jitterColour(PALETTE[Math.floor(Math.random() * PALETTE.length)]);
+      edgeColours.set(key, c);
+    }
+    return c;
+  }
+
   function saveState() {
     try {
       sessionStorage.setItem(STORE_KEY, JSON.stringify({
         settings: SETTINGS,
-        pts: pts.map(p => [p.x / w, p.y / h, p.vx, p.vy, p.color])
+        pts: pts.map(p => [p.x / w, p.y / h, p.vx, p.vy, p.color]),
+        edges: [...edgeColours]
       }));
     } catch (e) { /* storage unavailable: just start fresh next time */ }
   }
@@ -238,6 +262,7 @@
       const saved = JSON.parse(sessionStorage.getItem(STORE_KEY));
       if (!saved || saved.settings !== SETTINGS || saved.pts.length !== N) return false;
       pts = saved.pts.map(([x, y, vx, vy, color]) => ({ x: x * w, y: y * h, vx, vy, color }));
+      if (Array.isArray(saved.edges)) edgeColours = new Map(saved.edges);
       return true;
     } catch (e) {
       return false;
@@ -275,10 +300,16 @@
       vy[t] = cc[2 * t + 1];
     }
 
-    const edges = []; // pairs of vertex indices [t, u]
+    // each edge: its two vertex indices [t, u], plus the two seeds it
+    // separates [a, b] (the ends of the shared triangle side, as seed numbers)
+    const edges = [];
     for (let e = 0; e < halfedges.length; e++) {
       const o = halfedges[e];
-      if (o > e) edges.push([Math.floor(e / 3), Math.floor(o / 3)]);
+      if (o > e) {
+        const next = e % 3 === 2 ? e - 2 : e + 1;
+        edges.push([Math.floor(e / 3), Math.floor(o / 3),
+                    triangles[e] % N, triangles[next] % N]);
+      }
     }
     return { vx, vy, edges };
   }
@@ -341,16 +372,48 @@
     ctx.globalAlpha = 1;
   }
 
-  // Trace only edges that touch the window; the rest are periodic copies.
-  function traceEdges(graph) {
+  // Draw only edges that touch the window; the rest are periodic copies.
+  // Edges of the same colour are gathered into one path and drawn together.
+  function drawEdges(graph) {
     const { vx, vy, edges } = graph;
-    for (const [t, u] of edges) {
+    const paths = new Map(); // colour -> path
+    for (const [t, u, a, b] of edges) {
       const x1 = vx[t], y1 = vy[t], x2 = vx[u], y2 = vy[u];
       if (Math.max(x1, x2) < 0 || Math.min(x1, x2) > w ||
           Math.max(y1, y2) < 0 || Math.min(y1, y2) > h) continue;
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      const colour = COLOUR_EDGES ? edgeColour(a, b) : LINE;
+      let path = paths.get(colour);
+      if (!path) paths.set(colour, path = new Path2D());
+      path.moveTo(x1, y1);
+      path.lineTo(x2, y2);
     }
+    ctx.lineWidth = LINE_WIDTH;
+    // separately drawn edges would leave small notches where they meet;
+    // round ends fill those in
+    ctx.lineCap = COLOUR_EDGES ? 'round' : 'butt';
+    ctx.globalAlpha = COLOUR_EDGES ? EDGE_OPACITY : 1;
+    for (const [colour, path] of paths) {
+      ctx.strokeStyle = colour;
+      ctx.stroke(path);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // A filled circle on every vertex that can be seen in the window. Vertices
+  // just outside the edge are included too, so circles cut by the edge of
+  // the window are still drawn (their periodic copy shows the other part).
+  function drawVertices(graph) {
+    const { vx, vy } = graph;
+    const r = VERTEX_RADIUS;
+    ctx.beginPath();
+    for (let t = 0; t < vx.length; t++) {
+      const x = vx[t], y = vy[t];
+      if (x < -r || x > w + r || y < -r || y > h + r) continue;
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+    }
+    ctx.fillStyle = VERTEX_COLOUR;
+    ctx.fill();
   }
 
   function draw() {
@@ -363,11 +426,9 @@
     // faces first, then the lines on top of them
     if (FILL_FACES) fillFaces(graph, delaunay);
 
-    ctx.beginPath();
-    traceEdges(graph);
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = LINE_WIDTH;
-    ctx.stroke();
+    drawEdges(graph);
+
+    if (SHOW_VERTICES) drawVertices(graph);
 
     if (SHOW_POINTS) {
       ctx.beginPath();
