@@ -1,0 +1,36 @@
+# Colour combinations for the drifting Voronoi background (_includes/voronoi.html).
+# Each visit picks one of these at random and keeps it while the visitor moves
+# between pages (a new browser tab picks again).
+#
+# Add a set by giving it a name and a list of colours. Any CSS colour works.
+# Put quotes around colours that start with #, since YAML otherwise treats
+# # as the start of a comment.
+
+warm:
+  - "#681916"
+  - "#ffb852"
+  - "#7e8743"
+  - "#00d973"
+  
+blues:
+  - "#0057ba"
+  - "#b8b8ff"
+  - "#5c7287"
+
+isabella:
+  - "rgb(40, 99, 100)"
+  - "rgb(104, 71, 139)"
+  - "rgb(106, 81, 83)"
+  - "rgb(199, 220, 111)"
+  - "rgb(244, 235, 221)"
+
+# A few more to try (delete any you don't like)
+
+dusk:
+  - "#22223b"
+  - "#4a4e69"
+  - "#9a8c98"
+  - "#c9ada7"
+  - "#f2e9e4"
+
+
