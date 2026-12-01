@@ -85,10 +85,9 @@
 
     // Seeds and motion
     const N = 80;                         // number of seed points (= number of faces)
-    const SPEED = 0.04;                    // drift speed in pixels per frame
+    const SPEED = 0.02;                    // drift speed in pixels per frame
     const MIN_SPACING = 0.6;              // seeds push each other away when closer than this
-    // fraction of the typical spacing (0 turns it off)
-    const REPULSION = 0.5;                // how sharply seeds turn away from each other
+    const REPULSION = 0.1;                // how sharply seeds turn away from each other
 
     // Lines
     const LINE = 'rgb(0, 0, 0)';    // edge colour
@@ -118,6 +117,12 @@
     const USE_CENTROIDS = true;          // true: after building the Voronoi diagram, move each
     // vertex to the centre of mass of its three seed points;
     // false: leave it as the ordinary Voronoi diagram
+    // How far each vertex moves towards its centre of mass (0 = stays at the
+    // Voronoi vertex, 1 = all the way), given r = the distance to its nearest
+    // neighbouring Voronoi vertex as a fraction of the typical seed spacing.
+    // Going to 0 as r goes to 0 makes two merging vertices meet smoothly
+    // instead of swapping with a jump. Raise 0.4 for a wider easing zone.
+    const centroidWeight = r => Math.tanh(r / 0.2);
 
     const INVERT_TEXT = '#author-name, #navlist li';
     const INVERT_LIGHT = 0.95;
@@ -363,12 +368,34 @@
     // the connectivity of the diagram is exactly preserved. The three seeds are
     // the periodic images nearest the vertex, so the centre of mass is taken
     // correctly across the window edges.
+    //
+    // Each vertex only moves part of the way, set by centroidWeight. When a
+    // Voronoi edge shrinks to nothing, its two end vertices meet at one point
+    // and are then replaced by a new pair (the seeds swap neighbours). Their
+    // centres of mass don't meet, so moving all the way would make them jump.
+    // Easing off near short edges keeps both at the shared Voronoi vertex
+    // at that moment, so the swap is smooth.
     function moveVerticesToCentroids(graph, delaunay) {
       const { points, triangles } = delaunay;
-      for (let t = 0; t < graph.vx.length; t++) {
+      const { vx, vy, edges } = graph;
+      const spacing = Math.sqrt((w * h) / N);
+
+      // distance from each vertex to its nearest neighbouring vertex, measured
+      // in the ordinary Voronoi diagram (before anything moves)
+      const nearest = new Float64Array(vx.length).fill(Infinity);
+      for (const [t, u] of edges) {
+        const d = Math.hypot(vx[t] - vx[u], vy[t] - vy[u]);
+        if (d < nearest[t]) nearest[t] = d;
+        if (d < nearest[u]) nearest[u] = d;
+      }
+
+      for (let t = 0; t < vx.length; t++) {
         const a = triangles[3 * t], b = triangles[3 * t + 1], c = triangles[3 * t + 2];
-        graph.vx[t] = (points[2 * a] + points[2 * b] + points[2 * c]) / 3;
-        graph.vy[t] = (points[2 * a + 1] + points[2 * b + 1] + points[2 * c + 1]) / 3;
+        const cx = (points[2 * a] + points[2 * b] + points[2 * c]) / 3;
+        const cy = (points[2 * a + 1] + points[2 * b + 1] + points[2 * c + 1]) / 3;
+        const s = centroidWeight(nearest[t] / spacing);
+        vx[t] += s * (cx - vx[t]);
+        vy[t] += s * (cy - vy[t]);
       }
     }
 
