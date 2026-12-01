@@ -93,17 +93,24 @@
     // Lines
     const LINE = 'rgb(0, 0, 0)';    // edge colour
     const LINE_WIDTH = 6;                 // edge thickness in pixels
-    const COLOUR_EDGES = true;           // true: each edge picks a colour at random from PALETTE
+    const COLOUR_EDGES = true;           // true: each edge picks a colour at random from EDGE_PALETTE
     // (slightly varied, like the faces) instead of LINE
     const EDGE_OPACITY = 1;               // edge opacity when COLOUR_EDGES is on
 
     // Faces
     const FILL_FACES = false;              // colour each face
     const FALLBACK_PALETTE = ['#681916', '#ffb852', '#7e8743', '#00d973']; // if the file is missing
-    // const PALETTE = pickPalette();           // a random set
-    const PALETTE = pickPalette('blues');
 
-    const FILL_OPACITY = 1;               // face opacity (1 shows the palette colours exactly)
+    // Colour sets from _data/palettes.yml, one for the faces and one for the
+    // edges. pickPalette('faces') picks a set at random (kept for every page in
+    // the browser tab); pickPalette('faces', 'blues') always uses that set.
+    // Swap which line of each pair is commented out.
+    // const FACE_PALETTE = pickPalette('faces');           // a random set
+    const FACE_PALETTE = pickPalette('faces', 'blues');
+    const EDGE_PALETTE = pickPalette('edges', 'blues');              // a random set
+    // const EDGE_PALETTE = pickPalette('edges', 'warm');
+
+    const FILL_OPACITY = 0.4;               // face opacity (1 shows the palette colours exactly)
     const COLOUR_JITTER = 13;             // random variation in each tile's colour, on the 0–255
     // scale (0 turns it off, around 5–20 is subtle)
 
@@ -127,9 +134,10 @@
     // =================================================================
 
     // Pick a colour set at random, or reuse the one this browser tab already
-    // picked, so the colours don't change from page to page. Given a name,
-    // use that set instead (if it isn't in the file, pick at random as usual).
-    function pickPalette(chosen) {
+    // picked for the same role ('faces' or 'edges'), so the colours don't
+    // change from page to page. Given a name, use that set instead (if it
+    // isn't in the file, pick at random as usual).
+    function pickPalette(role, chosen) {
       let palettes = {};
       try {
         palettes = JSON.parse(document.getElementById('voronoi-palettes').textContent) || {};
@@ -139,7 +147,7 @@
       if (!names.length) return FALLBACK_PALETTE;
       if (names.includes(chosen)) return palettes[chosen].map(String);
 
-      const KEY = 'voronoi-bg-palette';
+      const KEY = 'voronoi-bg-palette-' + role;
       let name = null;
       try { name = sessionStorage.getItem(KEY); } catch (e) { }
       if (!names.includes(name)) {
@@ -227,8 +235,8 @@
         const angle = Math.random() * 2 * Math.PI;
         p.vx = Math.cos(angle) * SPEED;
         p.vy = Math.sin(angle) * SPEED;
-        // each seed keeps a random colour from PALETTE, slightly varied, for its face
-        p.color = jitterColour(PALETTE[Math.floor(Math.random() * PALETTE.length)]);
+        // each seed keeps a random colour from FACE_PALETTE, slightly varied, for its face
+        p.color = jitterColour(FACE_PALETTE[Math.floor(Math.random() * FACE_PALETTE.length)]);
         pts.push(p);
       }
     }
@@ -266,7 +274,7 @@
     // change to N, the palette, the opacity or the jitter, starts a fresh
     // random pattern.
     const STORE_KEY = 'voronoi-bg-state';
-    const SETTINGS = `${N}|${PALETTE.join(',')}|${FILL_OPACITY}|${COLOUR_JITTER}`;
+    const SETTINGS = `${N}|${FACE_PALETTE.join(',')}|${EDGE_PALETTE.join(',')}|${FILL_OPACITY}|${COLOUR_JITTER}`;
 
     // Edge colours. An edge is the boundary between two seeds, so its colour
     // is remembered for that pair of seeds: it keeps the same colour while the
@@ -277,7 +285,7 @@
       const key = Math.min(i, j) * N + Math.max(i, j);
       let c = edgeColours.get(key);
       if (!c) {
-        c = jitterColour(PALETTE[Math.floor(Math.random() * PALETTE.length)]);
+        c = jitterColour(EDGE_PALETTE[Math.floor(Math.random() * EDGE_PALETTE.length)]);
         edgeColours.set(key, c);
       }
       return c;
